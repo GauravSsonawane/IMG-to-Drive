@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Screen Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0a0f;
+    --bg-card: #12121a;
+    --bg-card-hover: #1a1a26;
+    --bg-code: #0d1117;
+    --border: #1e1e2e;
+    --border-active: #7c3aed;
+    --text-primary: #e4e4e7;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+    --accent: #7c3aed;
+    --accent-glow: rgba(124, 58, 237, 0.3);
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --error: #ef4444;
+    --gradient-1: linear-gradient(135deg, #7c3aed, #2563eb);
+    --gradient-2: linear-gradient(135deg, #7c3aed 0%, #ec4899 100%);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* ── Header ─────────────────────────────────────────────── */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 16px 20px;
+    background: rgba(10, 10, 15, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--gradient-1);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 4px 15px var(--accent-glow);
+  }
+
+  .logo-text {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition: background 0.3s;
+    box-shadow: none;
+  }
+
+  .status-dot.connected {
+    background: var(--success);
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.5);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  /* ── Main Content ──────────────────────────────────────── */
+  .container {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 16px 16px 120px;
+  }
+
+  /* ── Capture Button ────────────────────────────────────── */
+  .capture-btn {
+    width: 100%;
+    padding: 16px 24px;
+    background: var(--gradient-1);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px var(--accent-glow);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .capture-btn:active {
+    transform: scale(0.98);
+  }
+
+  .capture-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .capture-btn .spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: none;
+  }
+
+  .capture-btn.loading .spinner { display: block; }
+  .capture-btn.loading .btn-text { display: none; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Result Cards ──────────────────────────────────────── */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+
+  .empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-state h3 { color: var(--text-secondary); margin-bottom: 8px; }
+
+  .result-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 16px;
+    transition: border-color 0.3s;
+    animation: slideIn 0.4s ease;
+  }
+
+  .result-card.latest {
+    border-color: var(--border-active);
+    box-shadow: 0 0 30px rgba(124, 58, 237, 0.1);
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-header {
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .card-app {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-icon {
+    width: 28px;
+    height: 28px;
+    background: var(--gradient-2);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+
+  .app-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .app-window {
+    font-size: 11px;
+    color: var(--text-muted);
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .card-time {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .card-body { padding: 16px; }
+
+  .card-body .analysis {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* Code blocks inside analysis */
+  .analysis code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    background: var(--bg-code);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #c9d1d9;
+  }
+
+  .analysis pre {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    margin: 12px 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .analysis pre code {
+    background: none;
+    padding: 0;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  /* ── Timing Badge ──────────────────────────────────────── */
+  .card-footer {
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(124, 58, 237, 0.1);
+    color: var(--accent);
+    border: 1px solid rgba(124, 58, 237, 0.2);
+  }
+
+  .badge.pipeline {
+    background: rgba(34, 197, 94, 0.1);
+    color: var(--success);
+    border-color: rgba(34, 197, 94, 0.2);
+  }
+
+  /* ── Code snippet section ──────────────────────────────── */
+  .code-section {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .code-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  .code-block {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #c9d1d9;
+    max-height: 200px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  /* ── History Toggle ────────────────────────────────────── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 24px 0 12px;
+  }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+  }
+
+  .section-count {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">S</div>
+      <span class="logo-text">Screen Agent</span>
+    </div>
+    <div class="status-dot" id="statusDot" title="Disconnected"></div>
+  </div>
+</header>
+
+<main class="container">
+  <button class="capture-btn" id="captureBtn" onclick="triggerCapture()">
+    <div class="spinner"></div>
+    <span class="btn-text">Capture Screen</span>
+  </button>
+
+  <div id="results">
+    <div class="empty-state" id="emptyState">
+      <div class="icon">S</div>
+      <h3>No captures yet</h3>
+      <p>Press Ctrl+Alt+S on your PC or tap the button above</p>
+    </div>
+  </div>
+
+  <div class="section-header" id="historyHeader" style="display:none">
+    <span class="section-title">History</span>
+    <span class="section-count" id="historyCount"></span>
+  </div>
+  <div id="historyList"></div>
+</main>
+
+<script>
+const resultsEl = document.getElementById('results');
+const emptyState = document.getElementById('emptyState');
+const statusDot = document.getElementById('statusDot');
+const captureBtn = document.getElementById('captureBtn');
+const historyHeader = document.getElementById('historyHeader');
+const historyList = document.getElementById('historyList');
+const historyCount = document.getElementById('historyCount');
+
+let latestCard = null;
+
+function formatAnalysis(raw) {
+  if (!raw) return '';
+  // Convert markdown code blocks to HTML
+  let html = raw
+    .replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+  return html;
+}
+
+function createCard(result, isLatest) {
+  const card = document.createElement('div');
+  card.className = 'result-card' + (isLatest ? ' latest' : '');
+
+  const sc = result.screen_context || {};
+  const appName = sc.active_process || 'Unknown';
+  const windowTitle = sc.active_window || '';
+  const clipboard = sc.clipboard || '';
+  const time = result.timestamp || '';
+  const analysis = result.raw || '';
+  const elapsed = result.elapsed || 0;
+  const pipeline = result.pipeline || '';
+  const timings = result.timings || {};
+
+  let timingBadges = '';
+  for (const [k, v] of Object.entries(timings)) {
+    timingBadges += '<span class="badge">' + k + ': ' + v + 's</span>';
+  }
+
+  let codeSection = '';
+  if (clipboard && clipboard.trim()) {
+    const safeCode = clipboard.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    codeSection = '<div class="code-section">' +
+      '<div class="code-label">Captured Code</div>' +
+      '<div class="code-block">' + safeCode + '</div>' +
+      '</div>';
+  }
+
+  card.innerHTML =
+    '<div class="card-header">' +
+      '<div class="card-app">' +
+        '<div class="app-icon">' + (appName[0] || 'A') + '</div>' +
+        '<div>' +
+          '<div class="app-name">' + appName + '</div>' +
+          '<div class="app-window">' + windowTitle + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card-time">' + time + '</div>' +
+    '</div>' +
+    '<div class="card-body">' +
+      '<div class="analysis">' + formatAnalysis(analysis) + '</div>' +
+      codeSection +
+    '</div>' +
+    '<div class="card-footer">' +
+      '<span class="badge">' + elapsed + 's total</span>' +
+      '<span class="badge pipeline">' + pipeline + '</span>' +
+      timingBadges +
+    '</div>';
+
+  return card;
+}
+
+function showResult(result) {
+  emptyState.style.display = 'none';
+
+  // Move current latest to history
+  if (latestCard) {
+    latestCard.classList.remove('latest');
+    historyList.prepend(latestCard);
+    historyHeader.style.display = 'flex';
+    historyCount.textContent = historyList.children.length + ' items';
+  }
+
+  // Create new latest card
+  latestCard = createCard(result, true);
+  resultsEl.innerHTML = '';
+  resultsEl.appendChild(latestCard);
+
+  // Haptic feedback on mobile
+  if (navigator.vibrate) navigator.vibrate(50);
+}
+
+// ── Capture button ──────────────────────────────────────
+
+async function triggerCapture() {
+  captureBtn.classList.add('loading');
+  captureBtn.disabled = true;
+
+  try {
+    const res = await fetch('/api/capture', { method: 'POST' });
+    const data = await res.json();
+    showResult(data);
+  } catch (e) {
+    console.error('Capture failed:', e);
+  } finally {
+    captureBtn.classList.remove('loading');
+    captureBtn.disabled = false;
+  }
+}
+
+// ── SSE real-time updates ───────────────────────────────
+
+function connectSSE() {
+  const es = new EventSource('/api/events');
+
+  es.onopen = () => {
+    statusDot.classList.add('connected');
+    statusDot.title = 'Connected';
+  };
+
+  es.onmessage = (event) => {
+    try {
+      const result = JSON.parse(event.data);
+      if (result.raw) showResult(result);
+    } catch (e) {
+      console.error('SSE parse error:', e);
+    }
+  };
+
+  es.onerror = () => {
+    statusDot.classList.remove('connected');
+    statusDot.title = 'Disconnected';
+    es.close();
+    // Reconnect after 3 seconds
+    setTimeout(connectSSE, 3000);
+  };
+}
+
+// ── Load existing data on page load ─────────────────────
+
+async function loadLatest() {
+  try {
+    const res = await fetch('/api/latest');
+    const data = await res.json();
+    if (data.raw) showResult(data);
+  } catch (e) {}
+}
+
+// ── Init ────────────────────────────────────────────────
+
+loadLatest();
+connectSSE();
+</script>
+
+</body>
+</html>

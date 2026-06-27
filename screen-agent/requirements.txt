@@ -1,0 +1,7 @@
+mss
+ollama
+keyboard
+Pillow
+python-dotenv
+sounddevice
+httpx

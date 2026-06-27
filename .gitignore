@@ -1,0 +1,39 @@
+# Virtual environments
+.venv/
+*/.venv/
+venv/
+*/venv/
+env/
+*/env/
+ENV/
+
+# Python caches and testing
+__pycache__/
+*/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*/.pytest_cache/
+.deepeval/
+*/.deepeval/
+
+# Environment files
+.env
+*/.env
+
+# Project specific state files, screenshots, and recordings
+screen-agent/screenshots/
+screen-agent/voice_recordings/
+screen-agent/telegram_voice/
+screen-agent/telegram_state.json
+screen-agent/context_state.json
+
+# Databases
+*.db
+*.sqlite3
+
+# IDE / OS files
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

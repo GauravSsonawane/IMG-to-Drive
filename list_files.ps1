@@ -1,0 +1,1 @@
+Get-ChildItem -Path . -Recurse -File | Where-Object { $_.FullName -notmatch '\\.venv\\' } | Select-Object -ExpandProperty FullName | ForEach-Object { $_ }
